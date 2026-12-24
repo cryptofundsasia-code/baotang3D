@@ -18,7 +18,7 @@ p{font-size:13px;color:#ffffffcf}dialog{background:#122034;color:white;max-width
 footer nav{flex-wrap:wrap;justify-content:center;border-radius:25px}
 footer nav button{padding:11px 13px}
 #sheet{color:#ffdfa4;text-decoration:none;padding:9px 12px;font-weight:bold;white-space:nowrap}
-@media(max-width:1100px){footer p{display:none}footer{justify-content:center}}
+@media(max-width:1220px){footer p{display:none}footer{justify-content:center}}
 @media(max-width:760px){footer nav{max-width:400px;gap:1px}footer nav button,#sheet{padding:9px;font-size:12px}aside{top:48%}}
 @media(max-height:500px){aside{bottom:21%;top:auto}}
 </style>
@@ -27,7 +27,7 @@ footer nav button{padding:11px 13px}
 <header><div><small>BẢO TÀNG VĂN HÓA</small><h1>Sông Cửu Long</h1></div>
 <nav aria-label="Ánh sáng"><button>Ban ngày</button><button aria-pressed="true">Hoàng hôn</button><button>Đêm</button></nav></header>
 <aside><button title="Phóng to">+</button><button title="Thu nhỏ">−</button><button title="Tự xoay" aria-pressed="false">↻</button><button title="Toàn màn hình">⛶</button><button title="Lưu ảnh PNG">↓</button></aside>
-<footer><nav aria-label="Góc nhìn"><button aria-pressed="true">Mặt sông</button><button>Góc nghiêng</button><button>Trên cao</button><button>Sảnh thuyền</button><button>Cổng chính</button><button>Chân lam</button><a href="Cuu-Long-A01.svg" id="sheet" target="_blank" rel="noopener">Bản vẽ ↗</a></nav>
+<footer><nav aria-label="Góc nhìn"><button aria-pressed="true">Mặt sông</button><button>Góc nghiêng</button><button>Trên cao</button><button>Sảnh thuyền</button><button>Cổng chính</button><button>Chân lam</button><button>Vườn dừa</button><a href="Cuu-Long-A01.svg" id="sheet" target="_blank" rel="noopener">Bản vẽ ↗</a></nav>
 <p>Kéo để xoay · Cuộn hoặc chụm để thu phóng</p></footer>
 </main>
 <dialog>Hãy bật tăng tốc đồ họa và mở lại bằng trình duyệt hỗ trợ WebGL 2.</dialog>
@@ -68,13 +68,82 @@ for(let x=-140;x<=140;x+=2){
  box(x,.4,z,2.02,.9,1,metal)
  if(x%8===0)box(x,.94,z,.45,.15,.45,lamp)
 }
-for(let i=0;i<340;i++){
- let x=rand()*276-138,z=30-.003*x*x-rand()*74
- if(abs(x)<75&&z>-32)continue
- let h=3+rand()*8
- beam([x,0,z],[x,h,z],.45,.45,wood)
- mound(x,h,z,4,h*.58,4,[.12+rand()*.12,.27+rand()*.12,.14])
+// Coconut palms. Keep the planting random stream independent of the building.
+function palm(x,z,height,leanX,leanZ,near){
+ const phase=rand()*PI*2, scale=height/12
+ // Soft contact shadow in radial strips just above the grass.
+ for(let j=0;j<14;j++){
+  const edge=(i,r)=>[x+r*cos(i*PI/7),.757,z+.74*r*sin(i*PI/7)]
+  for(let k=0;k<4;k++){
+   const shade=.24+k*.19
+   face(edge(j,k*.53),edge(j+1,k*.53),edge(j+1,(k+1)*.53),edge(j,(k+1)*.53),
+    [.2*shade,.235*shade,.13*shade])
+  }
+ }
+ const center=t=>[x+leanX*t*(.55+.45*t)+.22*sin(t*PI),.74+height*t,z+leanZ*t]
+ const sides=near?10:6, levels=near?12:5
+ const ring=(i,j)=>{
+  const t=i/levels,a=j*2*PI/sides
+  const r=(.205-.066*t+.114*(1-t)**13+.054*t**10)*scale**.5
+  return add(center(t),[r*cos(a),0,r*sin(a)])
+ }
+ for(let i=0;i<levels;i++)for(let j=0;j<sides;j++)
+  face(ring(i,j),ring(i,j+1),ring(i+1,j+1),ring(i+1,j),[.405,.33,.265,-5])
+ const crown=center(1), leaves=near?19:14
+ for(let k=0;k<leaves;k++){
+  const a=phase+k*2.39996+rand()*.37, rank=k/(leaves-1)
+  const reach=(1.25+3.7*sin(rank*2.67))*(.87+.21*rand())*scale**.6
+  const lift=4.95-rank*4.57+rand()*.67, drop=1.24+rank*3.17+rand()*.75
+  const across=[-sin(a),0,cos(a)]
+  const spine=t=>add(crown,[reach*t*cos(a),scale**.6*t*(lift-drop*t),reach*t*sin(a)])
+  const green=(.81+.3*rand())*(1.14-.36*rank)
+  const tint=v=>[v*green*(.16+rank*.09),v*green*.33,v*green*.094,-6]
+  const steps=near?10:6
+  for(let j=0;j<steps;j++){
+   const t=j/steps,u=(j+1)/steps,p=spine(t),q=spine(u)
+   const w=mul(across,(near?.066:.16)*(1-.75*t))
+   face(sub(p,w),add(p,w),add(q,w),sub(q,w),tint(1.18))
+   // A second plane keeps the midrib visible edge-on.
+   if(near)face(p,q,add(q,[0,-.055,0]),add(p,[0,-.055,0]),tint(.93))
+  }
+  const pairs=near?34:10
+  for(let j=0;j<pairs;j++)for(let side of [-1,1]){
+   const t=.105+.874*(j+rand()*.48)/pairs
+   const len=(.31+.67*sin(PI*t)**.72)*(.8+.36*rand())*scale**.36
+   const p=spine(t),q=spine(t+(near?.023:.084))
+   const sweep=.036+rand()*.075, curl=.55+rand()*.45
+   const blade=u=>add(spine(t+sweep*u),add(mul(across,side*len*u*.73),[0,-len*(.12*u+curl*u*u),0]))
+   const col=tint(.68+.55*rand())
+   if(near){
+    const m=blade(.53),n=add(m,mul(sub(q,p),.68))
+    face(p,q,n,m,col);face(m,n,blade(1),null,col)
+   }else face(p,q,blade(1),null,col)
+  }
+ }
+ if(near)for(let j=0;j<7;j++){
+  const a=j*2.4
+  mound(crown[0]+.245*cos(a),crown[1]-.12-.38*rand(),crown[2]+.245*sin(a),.15,.21,.15,[.37,.32,.09])
+ }
 }
+function grove(x,z,h,triple,near=false){
+ if(triple){
+  palm(x-.48,z,h*.88,-3.6,1.1,near)
+  palm(x,z-.48,h,-.43,-1.7,near)
+  palm(x+.55,z,h*.78,3.15,.35,near)
+ }else palm(x,z,h,rand()*1.4-.7,.65,near)
+}
+for(const side of [-1,1]){
+ grove(side*84,10,14,true,true)
+ grove(side*95,3,12,false,true)
+ grove(side*87,-14,11,false)
+ grove(side*103,-16,13,true)
+ grove(side*118,-19,12,false)
+ grove(side*126,-42,14,true)
+ grove(side*99,-39,11,false)
+}
+for(let i=-7;i<=7;i++)grove(i*15,-56-rand()*9,10+rand()*5,i%3===0)
+// Resume the original downstream sequence for horizon, glazing and visitors.
+seed=1298614746
 for(let i=0;i<160;i++){
  let a=i*2.4,r=270+rand()*120
  mound(r*sin(a),-3,r*cos(a),38,6+rand()*12,30,[.18,.25,.27])
@@ -305,7 +374,16 @@ void main(){
  c=mix(c,sky,.13+.5*fresnel);
  }else c+=M.rgb*max(M.a,0.)*(1.03-.76*day+.23*night);
  float spec=pow(max(0.,abs(dot(normalize(sun+normalize(eye-P)),n))),32.);
- if(M.a<-.5){
+ if(M.a< -5.5){
+   float back=pow(max(0.,dot(-normalize(eye-P),sun)),3.);
+   c=M.rgb*(.39+.44*day-.29*night+.65*abs(dot(n,sun)));
+   c+=vec3(.105,.069,.014)*back*(1.-night);
+ }else if(M.a< -4.5){
+   float band=fract(P.y*6.1+.08*noise(P.xz*9.));
+   float bark=.64+.42*noise(P.xz*39.)+.15*noise(P.xy*31.);
+   c*=bark*(.53+.47*smoothstep(.02,.21,band));
+   c+=vec3(.08,.06,.045)*smoothstep(.85,.99,band);
+ }else if(M.a<-.5){
    float grain1=noise(vec2(P.x*12.+P.y*2.+P.z*2.,P.y*.6));
    float speck=noise(vec2(P.x+P.z,P.y)*57.);
    if(M.a> -1.5)c*=.72+.43*grain1+.13*speck;
@@ -364,16 +442,16 @@ function select(start,end,id){
 }
 function view(i){
  scene=i;inside=i===3
- ;[yaw,pitch,radius]=[[0,.045,169],[.66,.26,164],[.23,1.12,185],[.84,.13,9],[-.92,-.255,23],[.69,-.108,4.2]][i]
- auto=false;select(5,5,-1);select(8,13,i+8)
+ ;[yaw,pitch,radius]=[[0,.045,169],[.66,.26,164],[.23,1.12,185],[.84,.13,9],[-.92,-.255,23],[.69,-.108,4.2],[.4,-.20,24]][i]
+ auto=false;select(5,5,-1);select(8,14,i+8)
 }
 view(0)
 function draw(t){
  let ratio=canvas.width/canvas.height
- let size=scene>=3?max(.56,.48/ratio):max(.325,.57/ratio)
+ let size=scene===6?max(.50,.60/ratio):scene>=3?max(.56,.48/ratio):max(.325,.57/ratio)
  let f=[-sin(yaw)*cos(pitch),-sin(pitch),-cos(yaw)*cos(pitch)]
  let right=[cos(yaw),0,-sin(yaw)]
- let target=inside?[0,3.1,12]:scene===4?[0,9,28]:scene===5?[18.56,2.98,25.37]:[0,10,0]
+ let target=scene===6?[87,9,8]:inside?[0,3.1,12]:scene===4?[0,9,28]:scene===5?[18.56,2.98,25.37]:[0,10,0]
  let eye=sub(target,mul(f,radius))
  eye[1]=max(2.1,eye[1])
  
