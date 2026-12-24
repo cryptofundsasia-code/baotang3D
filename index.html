@@ -15,13 +15,19 @@ aside{flex-direction:column;position:absolute;right:4vw;top:47%;transform:transl
 p{font-size:13px;color:#ffffffcf}dialog{background:#122034;color:white;max-width:80%;border:1px solid #ffffff42}
 @media(max-width:780px){header,footer{flex-direction:column;gap:10px}header{text-align:center}button{padding:10px;font-size:12px}aside{top:60%;right:2vw}aside button{width:32px;font-size:17px}main{padding:3vh 1vw}p{font-size:11px;margin:0}}
 @media(max-height:500px){main{padding:2vh 2vw}header{flex-direction:row}h1{font-size:23px}p{display:none}aside{flex-direction:row;top:auto;bottom:17%}}
+footer nav{flex-wrap:wrap;justify-content:center;border-radius:25px}
+footer nav button{padding:11px 13px}
+#sheet{color:#ffdfa4;text-decoration:none;padding:9px 12px;font-weight:bold;white-space:nowrap}
+@media(max-width:1100px){footer p{display:none}footer{justify-content:center}}
+@media(max-width:760px){footer nav{max-width:400px;gap:1px}footer nav button,#sheet{padding:9px;font-size:12px}aside{top:48%}}
+@media(max-height:500px){aside{bottom:21%;top:auto}}
 </style>
 <canvas aria-label="Phối cảnh bảo tàng tương tác"></canvas>
 <main>
 <header><div><small>BẢO TÀNG VĂN HÓA</small><h1>Sông Cửu Long</h1></div>
 <nav aria-label="Ánh sáng"><button>Ban ngày</button><button aria-pressed="true">Hoàng hôn</button><button>Đêm</button></nav></header>
 <aside><button title="Phóng to">+</button><button title="Thu nhỏ">−</button><button title="Tự xoay" aria-pressed="false">↻</button><button title="Toàn màn hình">⛶</button><button title="Lưu ảnh PNG">↓</button></aside>
-<footer><nav aria-label="Góc nhìn"><button aria-pressed="true">Mặt sông</button><button>Góc nghiêng</button><button>Trên cao</button><button>Sảnh thuyền</button></nav>
+<footer><nav aria-label="Góc nhìn"><button aria-pressed="true">Mặt sông</button><button>Góc nghiêng</button><button>Trên cao</button><button>Sảnh thuyền</button><button>Cổng chính</button><button>Chân lam</button><a href="Cuu-Long-A01.svg" id="sheet" target="_blank" rel="noopener">Bản vẽ ↗</a></nav>
 <p>Kéo để xoay · Cuộn hoặc chụm để thu phóng</p></footer>
 </main>
 <dialog>Hãy bật tăng tốc đồ họa và mở lại bằng trình duyệt hỗ trợ WebGL 2.</dialog>
@@ -73,7 +79,10 @@ for(let i=0;i<160;i++){
  let a=i*2.4,r=270+rand()*120
  mound(r*sin(a),-3,r*cos(a),38,6+rand()*12,30,[.18,.25,.27])
 }
-box(0,1,0,151,1,51,metal)
+box(0,1,0,156,1,51,metal)
+box(0,1.515,16,156,.03,19,[.45,.39,.34])
+for(let i=-38;i<=38;i++)box(i*2,1.532,16,.016,.009,19,metal)
+for(let j=0;j<10;j++)box(0,1.532,7+j*2,156,.01,.014,metal)
 for(let i=0;i<6;i++)box(0,.85,-31-i*3,180,.1,2.92,[.42,.39,.32])
 for(let x=-85;x<=85;x+=5){
  box(x,1,-49,2,.2,1,metal)
@@ -89,11 +98,32 @@ for(let i=-25;i<=25;i++){
  const x=i*2.6
  for(let j=0;j<18;j++){
   let a=roof(x,j/18),b=roof(x,(j+1)/18)
-  beam(a,b,.43,.92,bronze)
+  // Stop ribs under the folded entrance caps.
+  if(j>=9 && [-35,0,35].some(center=>abs(roof(x,1)[0]-center)<6))break
+  beam(a,b,.43,.92,[.72,.41,.203,-1])
+  if(j===17){
+   let [X,Y,Z]=b
+   box(X,1.76,Z,1.05,.58,1.16,[.5,.47,.4,-2])
+   box(X,2.08,Z,.87,.09,.96,metal)
+   beam([X,2.1,Z],b,.4,.4,wood)
+   for(let side of [-1,1]){
+    box(X+side*.218,2.68,Z,.05,1.16,.76,[.29,.25,.21,-3])
+    for(let z of [-.22,.22])for(let y of [2.32,2.83])
+     beam([X+side*.23,y,Z+z],[X+side*.30,y,Z+z],.086,.086,[.66,.61,.51,-3])
+   }
+   box(X,2.08,Z+.52,.32,.09,.08,lamp)
+  }
   if(i<25&&j<10)face(a,b,roof(x+2.6,(j+1)/18),roof(x+2.6,j/18),wood)
   if(j>=10)beam(add(a,[0,-.46,0]),add(b,[0,-.46,0]),.09,.06,lamp)
  }
 }
+// Terrace joints, step lighting and entrance threshold
+for(let i=-29;i<=29;i++){
+ for(let j=0;j<7;j++)box(i*2,1.555-j*.11,26+j*.8,.014,.012,.78,metal)
+ if(i%2===0)box(i*2,1.44,26.53,.32,.059,.07,lamp)
+}
+box(0,1.3,29,10,.63,6,wood)
+for(let j=0;j<5;j++)box(0,1.55-j*.14,32+j*.45,10,.14,.49,[.55,.5,.45,-2])
 for(let level=0;level<3;level++){
  let y=1.6+level*5.3
  box(0,y,-8,109,.38,29,wood)
@@ -102,6 +132,7 @@ for(let level=0;level<3;level++){
   for(let z of [-21.7,6]){
    beam([x,y,z],[x,y+5.3,z],.16,.17,metal)
    if(z>0&&level===0&&abs(x)<7)continue
+   box(x+1.1,y+3.52,z+.1,2.2,.086,.12,metal)
    let k=rand()
    box(x+1.1,y+2.6,z,2.12,5.1,.1,[.94,.56+k*.16,.27,.23+k*.93])
    box(x+1.1,y+4.85,z+.12,2.12,.08,.1,lamp)
@@ -113,16 +144,29 @@ for(let x of [-35,0,35]){
  let h=x?23:26,z=x?24:31
  for(let s of [-1,1]){
   let a=[x+s*5,1.6,z],b=[x+s*2,h,z-3],c=[x+s*12,19,-5],d=[x+s*14,1.6,4]
-  face(a,b,c,d,bronze)
+  // Split the folded panels along each standing seam.
+  for(let k=0;k<20;k++){
+   const lerp=(p,q,t)=>add(p,mul(sub(q,p),t/20))
+   face(lerp(a,d,k),lerp(b,c,k),lerp(b,c,k+1),lerp(a,d,k+1),[.48,.255,.16,-4])
+  }
   beam(a,b,.6,.65,wood);beam(b,c,.55,.6,bronze)
   beam(add(a,[0,0,.35]),add(b,[0,0,.35]),.14,.14,lamp)
   for(let i=1;i<20;i++){
    let t=i/20
    beam(add(mul(a,1-t),mul(d,t)),add(mul(b,1-t),mul(c,t)),.11,.13,wood)
   }
+  for(let j=1;j<9;j++){
+   let t=j/9,w=5-3*t
+   beam([x,1.6+(h-1.6)*t,z-.14-3*t],[x+s*w,1.6+(h-1.6)*t,z-.14-3*t],.15,.115,metal)
+  }
   for(let i=0;i<5;i++){
    let p=[x+s*i,1.6,z-.2],q=[x+s*i*.4,h,z-3.2]
    beam(p,q,.1,.1,metal)
+   if(!x&&i<2){
+    const up=(a,b)=>add(a,mul(sub(b,a),1/9))
+    let r=add(p,[s,0,0]),v=add(q,[s*.4,0,0])
+    face(up(p,q),q,v,up(r,v),[.86,.56,.24,.62])
+   }
    if(x||i>=2)face(p,q,add(q,[s*.4,0,0]),add(p,[s,0,0]),[.86,.56,.24,.3+rand()*.6])
   }
  }
@@ -160,13 +204,28 @@ function boat(x,y,z,angle,size){
    let a=hull(i,s,1),b=hull(i+1,s,1)
    face(a,b,hull(i+1,s,0),hull(i,s,0),wood);beam(a,b,.09,.085,bronze)
   }
+  if(y>1){
+   for(let side of [-1,1]){
+    for(let k=1;k<=4;k++)beam(hull(i,side,k/5),hull(i+1,side,k/5),.013,.012,bronze)
+    if(i%2===0)beam(hull(i,side,0),hull(i,side,1),.046,.038,wood)
+   }
+   face(hull(i,-1,0),hull(i,1,0),hull(i+1,1,0),hull(i+1,-1,0),wood)
+  }
   if(i%4===0&&i)beam(hull(i,-1,1),hull(i,1,1),.25,.08,wood)
  }
 }
 boat(0,2.48,12,1.46,.84);boat(-34,-.15,74,.19,1.18);boat(43,-.1,57,-.32,1)
 for(let i=0;i<35;i++){
- let x=rand()*114-57,z=26+rand()*4,y=1.36-(z-26)*.13
- beam([x,y,z],[x,y+1.4,z],.42,.32,metal);mound(x,y+1.62,z,.2,.24,.2,wood)
+ let x=rand()*114-57,z=26+rand()*4,y=1.55-Math.round((z-26)/.8)*.11
+ if(abs(x)<7 || (x>10&&x<29))continue
+ const coat=i%3?[.19,.16,.14]:[.52,.43,.32]
+ for(let side of [-1,1]){
+  beam([x+side*.13,y,z+side*.08],[x+side*.09,y+.88,z],.12,.13,metal)
+  beam([x+side*.205,y+1.36,z],[x+side*.26,y+.79,z+.08],.09,.1,coat)
+ }
+ mound(x,y+1.12,z,.23,.43,.15,coat)
+ mound(x,y+1.62,z,.115,.15,.12,wood)
+ mound(x,y+1.69,z,.124,.098,.123,metal)
 }
 const program=gl.createProgram()
 function compile(type,source){
@@ -238,8 +297,40 @@ void main(){
  c=(c*.53+M.rgb*M.a*(.97-.8*day+.24*night))*shade;
  c+=vec3(.22,.13,.07)*smoothstep(.78,.95,pane);
  if(pane>.94)c*=.32;
- }else c+=M.rgb*M.a*(1.03-.76*day+.23*night);
+ vec3 V=normalize(eye-P);
+ float fresnel=pow(1.-abs(dot(n,V)),3.);
+ vec3 reflected=reflect(-V,n);
+ float skyline=smoothstep(-.12,.15,reflected.y+.075*noise(reflected.xz*35.));
+ vec3 sky=mix(vec3(.055,.072,.07),mix(horizon,high,.5),skyline);
+ c=mix(c,sky,.13+.5*fresnel);
+ }else c+=M.rgb*max(M.a,0.)*(1.03-.76*day+.23*night);
+ float spec=pow(max(0.,abs(dot(normalize(sun+normalize(eye-P)),n))),32.);
+ if(M.a<-.5){
+   float grain1=noise(vec2(P.x*12.+P.y*2.+P.z*2.,P.y*.6));
+   float speck=noise(vec2(P.x+P.z,P.y)*57.);
+   if(M.a> -1.5)c*=.72+.43*grain1+.13*speck;
+   else if(M.a> -2.5)c*=.72+.41*speck;
+   else if(M.a> -3.5)c+=vec3(.5,.48,.46)*spec;
+   else c*=.71+.32*noise(P.zy*.9)+.15*speck;
+   c+=vec3(1.,.51,.18)*exp(-max(P.y-2.,0.)*.68)*(M.a< -1.5 && M.a> -3.5?.12:.46);
+   c+=spec*.17;
+ }
+ if(P.y>1.5 && P.y<1.54 && P.z>6.5 && P.z<25.6){
+   float shade=pow(max(0.,cos(6.283185*P.x/(2.6*(.85+.34*(P.z+22.)/48.)))),4.);
+   c*=.68-.35*shade+.22*noise(P.xz*37.);
+   c+=vec3(.39,.19,.066)*exp(-abs(P.z-6.)*.28);
+ }
+ if(P.y<1.65 && P.z>25. && P.z<35. && abs(P.x)<60.){
+   float stripe=pow(max(cos(P.x*1.57),0.),8.);
+   c+=vec3(.5,.27,.10)*stripe*exp(-abs(P.z-26.)*.37);
+   c*=.86+.26*noise(P.xz*56.);
+ }
  if(abs(P.x)<5.95 && P.z>0. && P.z<24. && P.y<8.){
+ if(P.y<1.7){
+   vec2 tile=fract(P.xz*vec2(.7,1.));
+   c*=.74+.21*noise(P.xz*23.)+.18*smoothstep(0.,.018,min(tile.x,tile.y));
+   c+=vec3(.28,.14,.04)*pow(abs(P.x)/6.,2.);
+ }
  float pool=pow(max(0.,cos(P.z*3.14159)),3.);
  c*=.53+.25*pool+.21*smoothstep(1.6,5.,P.y);
  c+=vec3(.29,.14,.04)*pool*exp(-abs(P.y-5.)*.7);
@@ -265,26 +356,29 @@ for(let param of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTU
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
 gl.enable(gl.DEPTH_TEST)
 const loc=k=>gl.getUniformLocation(program,k),scalar=(k,x)=>gl.uniform1f(loc(k),x)
-let yaw,pitch,radius,inside,auto=false,dirty=true,last=0
+let direction=1,scene=0,yaw,pitch,radius,inside,auto=false,dirty=true,last=0
 const buttons=document.querySelectorAll('button')
 function select(start,end,id){
  for(let i=start;i<=end;i++)buttons[i].setAttribute('aria-pressed',i===id)
  dirty=true
 }
 function view(i){
- inside=i===3
- ;[yaw,pitch,radius]=[[0,.045,169],[.66,.26,164],[.23,1.12,185],[.32,.094,9]][i]
- auto=false;select(5,5,-1);select(8,11,i+8)
+ scene=i;inside=i===3
+ ;[yaw,pitch,radius]=[[0,.045,169],[.66,.26,164],[.23,1.12,185],[.84,.13,9],[-.92,-.255,23],[.69,-.108,4.2]][i]
+ auto=false;select(5,5,-1);select(8,13,i+8)
 }
 view(0)
 function draw(t){
  let ratio=canvas.width/canvas.height
- let size=inside?max(.56,.48/ratio):max(.325,.57/ratio)
+ let size=scene>=3?max(.56,.48/ratio):max(.325,.57/ratio)
  let f=[-sin(yaw)*cos(pitch),-sin(pitch),-cos(yaw)*cos(pitch)]
  let right=[cos(yaw),0,-sin(yaw)]
- let eye=sub(inside?[0,3.1,12]:[0,10,0],mul(f,radius))
+ let target=inside?[0,3.1,12]:scene===4?[0,9,28]:scene===5?[18.56,2.98,25.37]:[0,10,0]
+ let eye=sub(target,mul(f,radius))
+ eye[1]=max(2.1,eye[1])
+ 
  if(inside)eye[0]*=.48
- if(inside)f=unit(sub([0,3.1,12],eye))
+ f=unit(sub(target,eye))
  right=unit(cross(f,[0,1,0]))
  for(let [k,v] of Object.entries({eye,F:f,R:mul(right,size*ratio),U:mul(cross(right,f),size)}))gl.uniform3fv(loc(k),v)
  gl.uniform2f(loc('res'),canvas.width,canvas.height)
@@ -304,7 +398,11 @@ function draw(t){
 }
 function frame(t){
  if(t-last>32||dirty){
-  if(auto){yaw+=min(66,t-last)*.00013;dirty=true}
+  if(auto){
+   yaw+=min(66,t-last)*.00013*direction
+   if(scene>=4&&abs(yaw)>1.24)direction=-Math.sign(yaw)
+   dirty=true
+  }
   if(!inside||dirty)draw(t)
   last=t
  }
@@ -315,7 +413,7 @@ function resize(){
  canvas.width=innerWidth*scale;canvas.height=innerHeight*scale
  gl.viewport(0,0,canvas.width,canvas.height);dirty=true
 }
-function zoom(k){radius=inside?min(10,max(4,radius*k)):min(245,max(55,radius*k));dirty=true}
+function zoom(k){radius=scene>=4?min(45,max(2,radius*k)):inside?min(10,max(4,radius*k)):min(245,max(55,radius*k));dirty=true}
 buttons.forEach((b,i)=>b.onclick=()=>{
  if(i<3){scalar('day',+(i===0));scalar('night',+(i===2));select(0,2,i)}
  else if(i<5)zoom(i===3?.85:1.18)
@@ -338,7 +436,8 @@ canvas.onpointermove=e=>{
  points.set(e.pointerId,e)
  if(dist)return zoom(dist/span())
  yaw-=(e.clientX-prev.clientX)*.006
- pitch=min(inside?.35:1.51,max(inside?-.09:0,pitch+(e.clientY-prev.clientY)*.005))
+ if(scene>=4)yaw=max(-1.25,min(1.25,yaw))
+ pitch=min(scene>=4?.95:inside?.35:1.51,max(scene>=4?-.65:inside?-.09:0,pitch+(e.clientY-prev.clientY)*.005))
  dirty=true
 }
 window.onresize=resize;resize();requestAnimationFrame(frame)
