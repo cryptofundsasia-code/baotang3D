@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bảo tàng Văn hóa Sông Cửu Long · Phối cảnh 3D</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:ivory;background:#111922;font:14px Arial,sans-serif}
+canvas,main{position:fixed;inset:0;width:100%;height:100%}canvas{touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+main{pointer-events:none;background:linear-gradient(#07112099,transparent 27%,transparent 68%,#050c16bb);padding:4vh 4vw;display:flex;flex-direction:column;justify-content:space-between}
+header,footer,nav,aside{display:flex;align-items:center;gap:6px}header,footer{justify-content:space-between}
+small{letter-spacing:.23em;font-size:11px;font-weight:bold;color:#ffe0a5}h1{font:normal clamp(29px,3.6vw,64px) Georgia,serif;margin:7px 0}
+button,nav,aside{border-radius:40px;color:inherit}nav,aside{background:#101b26a8;border:1px solid #fff4;backdrop-filter:blur(14px);padding:5px;pointer-events:auto}
+button{background:none;border:0;cursor:pointer;padding:12px 17px;font:inherit}button:hover{background:#fff2}button[aria-pressed=true]{background:#ffe1aa;color:#281d14}
+aside{flex-direction:column;position:absolute;right:4vw;top:47%;transform:translateY(-30%)}aside button{font-size:22px;width:42px;padding:8px 0}
+p{font-size:13px;color:#ffffffcf}dialog{background:#122034;color:white;max-width:80%;border:1px solid #ffffff42}
+@media(max-width:780px){header,footer{flex-direction:column;gap:10px}header{text-align:center}button{padding:10px;font-size:12px}aside{top:60%;right:2vw}aside button{width:32px;font-size:17px}main{padding:3vh 1vw}p{font-size:11px;margin:0}}
+@media(max-height:500px){main{padding:2vh 2vw}header{flex-direction:row}h1{font-size:23px}p{display:none}aside{flex-direction:row;top:auto;bottom:17%}}
+</style>
+<canvas aria-label="Phối cảnh bảo tàng tương tác"></canvas>
+<main>
+<header><div><small>BẢO TÀNG VĂN HÓA</small><h1>Sông Cửu Long</h1></div>
+<nav aria-label="Ánh sáng"><button>Ban ngày</button><button aria-pressed="true">Hoàng hôn</button><button>Đêm</button></nav></header>
+<aside><button title="Phóng to">+</button><button title="Thu nhỏ">−</button><button title="Tự xoay" aria-pressed="false">↻</button><button title="Toàn màn hình">⛶</button><button title="Lưu ảnh PNG">↓</button></aside>
+<footer><nav aria-label="Góc nhìn"><button aria-pressed="true">Mặt sông</button><button>Góc nghiêng</button><button>Trên cao</button><button>Sảnh thuyền</button></nav>
+<p>Kéo để xoay · Cuộn hoặc chụm để thu phóng</p></footer>
+</main>
+<dialog>Hãy bật tăng tốc đồ họa và mở lại bằng trình duyệt hỗ trợ WebGL 2.</dialog>
+<script>
+'use strict'
+const canvas=document.querySelector('canvas'), gl=canvas.getContext('webgl2',{antialias:true,alpha:false})
+if(!gl){document.querySelector('dialog').showModal();throw Error('WebGL 2')}
+const {sin,cos,hypot,PI,abs,max,min,pow}=Math
+let seed=681
+function rand(){return (seed=seed*16807%2147483647)/2147483647}
+const add=(a,b)=>a.map((v,i)=>v+b[i]), sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,k)=>a.map(v=>v*k)
+const cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a]
+const unit=a=>mul(a,1/(hypot(...a)||1))
+const vertices=[]
+// RGB materials, fourth channel represents emitted light
+const bronze=[.59,.32,.17],wood=[.36,.17,.085],metal=[.14,.105,.1],lamp=[1,.69,.32,1.7]
+function face(a,b,c,d,col){
+ const n=unit(cross(sub(b,a),sub(c,a)))
+ for(const p of d?[a,b,c,a,c,d]:[a,b,c])vertices.push(...p,...n,...col.slice(0,3),col[3]||0)
+}
+function beam(a,b,w,h,col){
+ const axis=unit(sub(b,a)),u=mul(unit(cross(axis,abs(axis[1])>.99?[1,0,0]:[0,1,0])),w/2)
+ const v=mul(unit(cross(axis,u)),h/2)
+ const loop=p=>[add(p,add(u,v)),add(p,sub(u,v)),sub(p,add(u,v)),sub(p,sub(u,v))]
+ const A=loop(a),B=loop(b)
+ face(...A,col);face(...B,col)
+ for(let i=0;i<4;i++){let j=(i+1)%4;face(A[i],A[j],B[j],B[i],col)}
+}
+function box(x,y,z,w,h,d,col){beam([x,y,z-d/2],[x,y,z+d/2],w,h,col)}
+function mound(x,y,z,w,h,d,col){
+ const ring=(i,j)=>{let a=PI*i/6,b=PI*j/4;return [x+w*sin(a)*cos(b),y+h*cos(a),z+d*sin(a)*sin(b)]}
+ for(let i=0;i<6;i++)for(let j=0;j<8;j++)face(ring(i,j),ring(i+1,j),ring(i+1,j+1),ring(i,j+1),mul(col,.78+.3*rand()))
+}
+// Curved embankment and tropical groves
+for(let x=-140;x<=140;x+=2){
+ const z=35-.003*x*x
+ box(x,.1,z-65,2.02,1.3,130,[.2,.235,.13])
+ box(x,.4,z,2.02,.9,1,metal)
+ if(x%8===0)box(x,.94,z,.45,.15,.45,lamp)
+}
+for(let i=0;i<340;i++){
+ let x=rand()*276-138,z=30-.003*x*x-rand()*74
+ if(abs(x)<75&&z>-32)continue
+ let h=3+rand()*8
+ beam([x,0,z],[x,h,z],.45,.45,wood)
+ mound(x,h,z,4,h*.58,4,[.12+rand()*.12,.27+rand()*.12,.14])
+}
+for(let i=0;i<160;i++){
+ let a=i*2.4,r=270+rand()*120
+ mound(r*sin(a),-3,r*cos(a),38,6+rand()*12,30,[.18,.25,.27])
+}
+box(0,1,0,151,1,51,metal)
+for(let i=0;i<6;i++)box(0,.85,-31-i*3,180,.1,2.92,[.42,.39,.32])
+for(let x=-85;x<=85;x+=5){
+ box(x,1,-49,2,.2,1,metal)
+ box(x,1.15,-49,.2,.2,.2,lamp)
+}
+for(let i=0;i<7;i++)box(0,1.48-i*.11,26+i*.8,120,.14,1,[.51,.43,.35])
+// Sweeping ribs converge at the street edge
+function roof(x,t){
+ let q=abs(x)/65
+ return [x*(.85+.34*t), 23-17*t*t*t-3*t-(1.-t)*9.*q**4, -22+48*t-11*q*q]
+}
+for(let i=-25;i<=25;i++){
+ const x=i*2.6
+ for(let j=0;j<18;j++){
+  let a=roof(x,j/18),b=roof(x,(j+1)/18)
+  beam(a,b,.43,.92,bronze)
+  if(i<25&&j<10)face(a,b,roof(x+2.6,(j+1)/18),roof(x+2.6,j/18),wood)
+  if(j>=10)beam(add(a,[0,-.46,0]),add(b,[0,-.46,0]),.09,.06,lamp)
+ }
+}
+for(let level=0;level<3;level++){
+ let y=1.6+level*5.3
+ box(0,y,-8,109,.38,29,wood)
+ for(let i=-24;i<=24;i++){
+  let x=i*2.2
+  for(let z of [-21.7,6]){
+   beam([x,y,z],[x,y+5.3,z],.16,.17,metal)
+   if(z>0&&level===0&&abs(x)<7)continue
+   let k=rand()
+   box(x+1.1,y+2.6,z,2.12,5.1,.1,[.94,.56+k*.16,.27,.23+k*.93])
+   box(x+1.1,y+4.85,z+.12,2.12,.08,.1,lamp)
+  }
+ }
+}
+// Three folded prow pavilions
+for(let x of [-35,0,35]){
+ let h=x?23:26,z=x?24:31
+ for(let s of [-1,1]){
+  let a=[x+s*5,1.6,z],b=[x+s*2,h,z-3],c=[x+s*12,19,-5],d=[x+s*14,1.6,4]
+  face(a,b,c,d,bronze)
+  beam(a,b,.6,.65,wood);beam(b,c,.55,.6,bronze)
+  beam(add(a,[0,0,.35]),add(b,[0,0,.35]),.14,.14,lamp)
+  for(let i=1;i<20;i++){
+   let t=i/20
+   beam(add(mul(a,1-t),mul(d,t)),add(mul(b,1-t),mul(c,t)),.11,.13,wood)
+  }
+  for(let i=0;i<5;i++){
+   let p=[x+s*i,1.6,z-.2],q=[x+s*i*.4,h,z-3.2]
+   beam(p,q,.1,.1,metal)
+   if(x||i>=2)face(p,q,add(q,[s*.4,0,0]),add(p,[s,0,0]),[.86,.56,.24,.3+rand()*.6])
+  }
+ }
+ beam([x-2,h,z-3],[x+2,h,z-3],.8,.68,bronze)
+ face([x-2,h,z-3],[x+2,h,z-3],[x+12,19,-5],[x-12,19,-5],bronze)
+}
+// Timber exhibition hall, lanterns and display plinth
+box(0,1.57,12,15,.1,27,[.57,.39,.24])
+for(let z=0;z<=24;z+=2){
+ for(let s of [-1,1]){
+  let a=[s*6,1.6,z],b=[s*5,7,z],c=[0,9,z]
+  beam(a,b,.32,.38,wood);beam(b,c,.36,.42,bronze)
+  face(b,c,add(c,[0,0,2]),add(b,[0,0,2]),wood)
+  beam([s*4,7.25,z],[s*4,7.25,z+2],.08,.09,lamp)
+  box(s*5.8,4.3,z,.15,5.6,2,[.64,.39,.19,.24])
+  box(s*5.55,4,z,.18,2.8,1.5,wood)
+  box(s*5.41,5.36,z,.13,.08,1.48,lamp)
+  mound(s*5.33,3.85,z,.24,.68,.39,bronze)
+ }
+}
+box(0,2,12,3,.8,10,metal);box(0,2.42,12,3,.05,10,[.68,.46,.24,.48])
+function boat(x,y,z,angle,size){
+ const pt=(a,b,c)=>[x+size*(a*cos(angle)-c*sin(angle)),y+b*size,z+size*(a*sin(angle)+c*cos(angle))]
+ if(y<1){
+  for(let j=0;j<16;j++){
+   const arch=(i,t)=>pt(t,.8+.84*sin(PI*i/16),.78*cos(PI*i/16))
+   face(arch(j,-1.6),arch(j,1.3),arch(j+1,1.3),arch(j+1,-1.6),bronze)
+   for(let t of [-1.6,-.2,1.3])beam(arch(j,t),arch(j+1,t),.06,.06,metal)
+  }
+  beam(pt(2,.8,0),pt(2,1.45,0),.16,.16,lamp)
+ }
+ for(let i=-16;i<16;i++){
+  function hull(j,s,l){let t=j/16;return pt(5*t,.9*t*t+l*.82,s*(.52+.39*l)*(1-t*t))}
+  for(let s of [-1,1]){
+   let a=hull(i,s,1),b=hull(i+1,s,1)
+   face(a,b,hull(i+1,s,0),hull(i,s,0),wood);beam(a,b,.09,.085,bronze)
+  }
+  if(i%4===0&&i)beam(hull(i,-1,1),hull(i,1,1),.25,.08,wood)
+ }
+}
+boat(0,2.48,12,1.46,.84);boat(-34,-.15,74,.19,1.18);boat(43,-.1,57,-.32,1)
+for(let i=0;i<35;i++){
+ let x=rand()*114-57,z=26+rand()*4,y=1.36-(z-26)*.13
+ beam([x,y,z],[x,y+1.4,z],.42,.32,metal);mound(x,y+1.62,z,.2,.24,.2,wood)
+}
+const program=gl.createProgram()
+function compile(type,source){
+ let shader=gl.createShader(type)
+ gl.shaderSource(shader,'#version 300 es\nprecision highp float;\nuniform vec3 eye,F,R,U;uniform vec2 res;uniform float mode,time,day,night;\n'+source)
+ gl.compileShader(shader)
+ if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader))
+ gl.attachShader(program,shader)
+}
+compile(gl.VERTEX_SHADER,`
+layout(location=0)in vec3 point;
+layout(location=1)in vec3 normal;
+layout(location=2)in vec4 material;
+out vec3 P,N;out vec4 M;
+void main(){
+ P=point;N=normal;M=material;
+ if(mode<0.){
+ vec2 uv=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);
+ gl_Position=vec4(uv,.999999,1.);
+ }else{
+ vec3 d=point*vec3(1,mode==0.?-1.:1.,1)-eye;
+ float z=dot(d,F);
+ gl_Position=vec4(dot(d,R)/dot(R,R),dot(d,U)/dot(U,U),z*1.0001-.16,z);
+ }
+}`)
+compile(gl.FRAGMENT_SHADER,`
+in vec3 P,N;in vec4 M;out vec4 color;
+uniform sampler2D mirror;
+float hash(vec2 p){
+ vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);
+}
+float noise(vec2 p){
+ vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+}
+void main(){
+ vec2 uv=gl_FragCoord.xy/res,s=uv*2.-1.;
+ vec3 ray=normalize(F+s.x*R+s.y*U);
+ vec3 sun=normalize(vec3(-.52,.08+day*.56,-1.));
+ vec3 horizon=mix(mix(vec3(.95,.59,.42),vec3(.83,.91,1.),day),vec3(.12,.2,.35),night);
+ vec3 high=mix(mix(vec3(.055,.15,.32),vec3(.22,.55,.9),day),vec3(.013,.025,.09),night);
+ vec3 c;
+ if(mode<0.){
+ float h=abs(ray.y);
+ float glow=max(dot(vec3(ray.x,h,ray.z),sun),0.);
+ vec2 q=ray.xz/(h+.05)*vec2(1.,3.);
+ float clouds=noise(q)*.56+noise(q*3.)*.28+noise(q*9.)*.16;
+ c=mix(horizon,high,1.-exp(-h*9.));
+ c+=smoothstep(.47,.85,clouds)*(.21+.17*day-.32*night)*vec3(1.,.87,.8);
+ c+=(1.-night)*vec3(1.,.72,.35)*(.45*pow(glow,34.)+1.2*pow(glow,900.)+smoothstep(.9998,.9999,glow));
+ if(mode== -1. && ray.y<0.){
+ vec2 p=(eye.xz-ray.xz*eye.y/ray.y)*vec2(.68,4.);
+ float w=noise(p+time*.48)*.58+noise(p*2.3-time*.7)*.29+noise(p*5.+time)*.13-.5;
+ vec2 st=uv+vec2(.015,.122)*w*min(1.,h*26.);
+ vec3 r=texture(mirror,st).rgb;
+ c=mix(vec3(.025,.075,.115)+day*.12,r,.79-.55*h+w*.36);
+ c+=max(0.,w-.17)*(.44+.38*day)*vec3(.72,.81,1.);
+ }
+ }else{
+ if(mode==0. && P.y<0.)discard;
+ vec3 n=normalize(N);
+ float light=abs(dot(n,sun))*(.52+.48*day);
+ float ao=.52+.48*smoothstep(0.,5.,P.y);
+ float grain=noise(vec2(P.x+P.z,P.y*13.)*3.);
+ c=M.rgb*(.38+.55*day-.25*night+light*.56+grain*.12)*ao;
+ if(M.a>.21 && M.a<1.3 && abs(P.z-12.)>5.5){
+ float pane=fract((P.y-1.6)/5.3);
+ float shade=.22+.8*pow(1.-pane,1.7)+.24*noise(P.xy*vec2(.74,.14));
+ c=(c*.53+M.rgb*M.a*(.97-.8*day+.24*night))*shade;
+ c+=vec3(.22,.13,.07)*smoothstep(.78,.95,pane);
+ if(pane>.94)c*=.32;
+ }else c+=M.rgb*M.a*(1.03-.76*day+.23*night);
+ if(abs(P.x)<5.95 && P.z>0. && P.z<24. && P.y<8.){
+ float pool=pow(max(0.,cos(P.z*3.14159)),3.);
+ c*=.53+.25*pool+.21*smoothstep(1.6,5.,P.y);
+ c+=vec3(.29,.14,.04)*pool*exp(-abs(P.y-5.)*.7);
+ }
+ c+=vec3(1.,.55,.24)*.24*exp(-abs(P.y-2.)*.3)*exp(-abs(P.z-12.)*.09);
+ c=mix(c,horizon,1.-exp(-max(0.,distance(P,eye)-115.)*.0011));
+ }
+ color=vec4(c+(hash(gl_FragCoord.xy)-.5)*.012,1.);
+}`)
+gl.linkProgram(program)
+if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
+gl.useProgram(program)
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW)
+const count=vertices.length/10
+vertices.length=0
+for(let i=0;i<3;i++){
+ gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,i===2?4:3,gl.FLOAT,false,40,i*12)
+}
+const tex=gl.createTexture()
+gl.bindTexture(gl.TEXTURE_2D,tex)
+for(let param of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,param,gl.CLAMP_TO_EDGE)
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+gl.enable(gl.DEPTH_TEST)
+const loc=k=>gl.getUniformLocation(program,k),scalar=(k,x)=>gl.uniform1f(loc(k),x)
+let yaw,pitch,radius,inside,auto=false,dirty=true,last=0
+const buttons=document.querySelectorAll('button')
+function select(start,end,id){
+ for(let i=start;i<=end;i++)buttons[i].setAttribute('aria-pressed',i===id)
+ dirty=true
+}
+function view(i){
+ inside=i===3
+ ;[yaw,pitch,radius]=[[0,.045,169],[.66,.26,164],[.23,1.12,185],[.32,.094,9]][i]
+ auto=false;select(5,5,-1);select(8,11,i+8)
+}
+view(0)
+function draw(t){
+ let ratio=canvas.width/canvas.height
+ let size=inside?max(.56,.48/ratio):max(.325,.57/ratio)
+ let f=[-sin(yaw)*cos(pitch),-sin(pitch),-cos(yaw)*cos(pitch)]
+ let right=[cos(yaw),0,-sin(yaw)]
+ let eye=sub(inside?[0,3.1,12]:[0,10,0],mul(f,radius))
+ if(inside)eye[0]*=.48
+ if(inside)f=unit(sub([0,3.1,12],eye))
+ right=unit(cross(f,[0,1,0]))
+ for(let [k,v] of Object.entries({eye,F:f,R:mul(right,size*ratio),U:mul(cross(right,f),size)}))gl.uniform3fv(loc(k),v)
+ gl.uniform2f(loc('res'),canvas.width,canvas.height)
+ scalar('time',t*.001)
+ function pass(m){
+  scalar('mode',m)
+  gl.drawArrays(gl.TRIANGLES,0,m<0?3:count)
+ }
+ if(dirty){
+  gl.clear(gl.DEPTH_BUFFER_BIT)
+  pass(-2);pass(0)
+  gl.copyTexImage2D(gl.TEXTURE_2D,0,gl.RGB,0,0,canvas.width,canvas.height,0)
+  dirty=false
+ }
+ gl.clear(gl.DEPTH_BUFFER_BIT)
+ pass(-1);pass(1)
+}
+function frame(t){
+ if(t-last>32||dirty){
+  if(auto){yaw+=min(66,t-last)*.00013;dirty=true}
+  if(!inside||dirty)draw(t)
+  last=t
+ }
+ requestAnimationFrame(frame)
+}
+function resize(){
+ let scale=min(devicePixelRatio,1920/max(innerWidth,innerHeight),2)
+ canvas.width=innerWidth*scale;canvas.height=innerHeight*scale
+ gl.viewport(0,0,canvas.width,canvas.height);dirty=true
+}
+function zoom(k){radius=inside?min(10,max(4,radius*k)):min(245,max(55,radius*k));dirty=true}
+buttons.forEach((b,i)=>b.onclick=()=>{
+ if(i<3){scalar('day',+(i===0));scalar('night',+(i===2));select(0,2,i)}
+ else if(i<5)zoom(i===3?.85:1.18)
+ else if(i===5){auto=!auto;select(5,5,auto?5:-1)}
+ else if(i===6)document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+ else if(i===7){
+  draw(performance.now())
+  let link=document.createElement('a');link.download='Cuu-Long.png';link.href=canvas.toDataURL();link.click()
+ }else view(i-8)
+})
+canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001))}
+const points=new Map()
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,e);auto=false;select(5,5,-1)}
+canvas.onlostpointercapture=e=>points.delete(e.pointerId)
+canvas.onpointermove=e=>{
+ let prev=points.get(e.pointerId)
+ if(!prev)return
+ let span=()=>{let [a,b]=points.values();return hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1}
+ let dist=points.size===2?span():0
+ points.set(e.pointerId,e)
+ if(dist)return zoom(dist/span())
+ yaw-=(e.clientX-prev.clientX)*.006
+ pitch=min(inside?.35:1.51,max(inside?-.09:0,pitch+(e.clientY-prev.clientY)*.005))
+ dirty=true
+}
+window.onresize=resize;resize();requestAnimationFrame(frame)
+</script>
+</html>
